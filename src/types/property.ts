@@ -28,6 +28,7 @@ export interface PropertyPhoto {
   id: string;
   url: string;
   storagePath?: string;
+  publicId?: string;
   alt: string;
   isPrimary?: boolean;
   order?: number;
@@ -128,6 +129,13 @@ export interface SiteSettings {
   facebookUrl: string;
   instagramUrl: string;
   catalogInitialized: boolean;
+  updatedAt?: string;
+}
+
+export interface CloudinarySettings {
+  cloudName: string;
+  uploadPreset: string;
+  folder?: string;
   updatedAt?: string;
 }
 

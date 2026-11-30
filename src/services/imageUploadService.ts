@@ -1,6 +1,6 @@
-import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { auth, storage } from '../lib/firebase';
-import { PropertyPhoto } from '../types/property';
+import { auth } from '../lib/firebase';
+import { CloudinarySettings, PropertyPhoto } from '../types/property';
+import { getCloudinarySettingsAdmin } from './firestoreService';
 
 export interface CompressedImageResult {
   blob: Blob;
@@ -10,6 +10,44 @@ export interface CompressedImageResult {
   compressedBytes: number;
   width: number;
   height: number;
+}
+
+let cachedCloudinaryConfig: CloudinarySettings | null = null;
+
+export function clearCloudinaryConfigCache(): void {
+  cachedCloudinaryConfig = null;
+}
+
+export function getEnvCloudinaryConfig(): CloudinarySettings | null {
+  const cloudName = (import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined)?.trim() ?? '';
+  const uploadPreset =
+    (import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined)?.trim() ?? '';
+  const folder =
+    (import.meta.env.VITE_CLOUDINARY_FOLDER as string | undefined)?.trim() || 'millioli-imoveis';
+
+  if (cloudName && uploadPreset) {
+    return { cloudName, uploadPreset, folder };
+  }
+  return null;
+}
+
+export async function resolveCloudinaryConfig(): Promise<CloudinarySettings> {
+  const fromEnv = getEnvCloudinaryConfig();
+  if (fromEnv) return fromEnv;
+
+  if (cachedCloudinaryConfig?.cloudName && cachedCloudinaryConfig?.uploadPreset) {
+    return cachedCloudinaryConfig;
+  }
+
+  const fromFirestore = await getCloudinarySettingsAdmin().catch(() => null);
+  if (fromFirestore?.cloudName && fromFirestore?.uploadPreset) {
+    cachedCloudinaryConfig = fromFirestore;
+    return fromFirestore;
+  }
+
+  throw new Error(
+    'Cloudinary ainda não configurado. Acesse Configurações do site > Armazenamento de imagens (Cloudinary) para informar seu Cloud Name e Upload Preset.',
+  );
 }
 
 /**
@@ -75,12 +113,13 @@ export async function compressImageFile(
 }
 
 /**
- * Uploads optimized images directly to Firebase Storage under /properties or /brand.
+ * Uploads optimized images to Cloudinary using an unsigned upload preset,
+ * compatible with Firebase Spark (Starter) plan without requiring Firebase Storage.
  */
 export async function uploadOptimizedImage(
   compressed: CompressedImageResult,
   folder: 'properties' | 'brand' = 'properties',
-): Promise<{ url: string; storagePath: string }> {
+): Promise<{ url: string; storagePath: string; publicId: string }> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) {
     throw new Error('Sessão administrativa inválida. Faça login novamente para enviar imagens.');
@@ -90,43 +129,67 @@ export async function uploadOptimizedImage(
     throw new Error('A imagem excede o limite de 5 MB mesmo após otimização.');
   }
 
-  const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
-  const storagePath = `${folder}/${safeName}`;
+  const config = await resolveCloudinaryConfig();
+  const baseFolder = (config.folder || 'millioli-imoveis').replace(/^\/+|\/+$/g, '');
+  const targetFolder = baseFolder ? `${baseFolder}/${folder}` : folder;
+  const fileName = `millioli_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
 
+  const formData = new FormData();
+  formData.append('file', compressed.blob, fileName);
+  formData.append('upload_preset', config.uploadPreset);
+  formData.append('folder', targetFolder);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`;
+
+  let response: Response;
   try {
-    const storageRef = ref(storage, storagePath);
-    await uploadBytes(storageRef, compressed.blob, {
-      contentType: compressed.mimeType,
-      customMetadata: {
-        uploadedBy: user.uid,
-      },
+    response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
     });
-    const url = await getDownloadURL(storageRef);
-    return { url, storagePath };
-  } catch (err: unknown) {
-    const code = (err as { code?: string })?.code ?? '';
-    if (code === 'storage/unauthorized') {
-      throw new Error(
-        'Permissão negada no Firebase Storage. Verifique se as regras de storage.rules foram publicadas no Firebase Console.',
-      );
-    }
-    if (code === 'storage/bucket-not-found' || code === 'storage/unknown') {
-      throw new Error(
-        'Firebase Storage não está habilitado ou configurado neste projeto. Ative o Storage no Firebase Console.',
-      );
-    }
-    throw new Error('Não foi possível enviar a fotografia para o Firebase Storage.');
+  } catch {
+    throw new Error(
+      'Falha de conexão ao enviar a imagem para o Cloudinary. Verifique sua internet e tente novamente.',
+    );
   }
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    secure_url?: string;
+    public_id?: string;
+    error?: { message?: string };
+  };
+
+  if (!response.ok || !payload.secure_url) {
+    const cloudErr = payload.error?.message || '';
+    if (cloudErr.toLowerCase().includes('preset')) {
+      throw new Error(
+        `Upload Preset inválido no Cloudinary (${cloudErr}). Verifique se o preset está definido como Unsigned em Configurações.`,
+      );
+    }
+    if (cloudErr.toLowerCase().includes('cloud_name') || response.status === 404) {
+      throw new Error(
+        'Cloud Name do Cloudinary não encontrado. Confira o nome configurado em Configurações do site.',
+      );
+    }
+    throw new Error(
+      cloudErr
+        ? `Erro no Cloudinary: ${cloudErr}`
+        : 'Não foi possível enviar a fotografia para o Cloudinary.',
+    );
+  }
+
+  const publicId = payload.public_id ?? '';
+  return {
+    url: payload.secure_url,
+    publicId,
+    storagePath: publicId ? `cloudinary:${publicId}` : payload.secure_url,
+  };
 }
 
-export async function deleteUploadedPhoto(photo: PropertyPhoto): Promise<void> {
-  if (!photo.storagePath) return;
-  const cleanPath = photo.storagePath.startsWith('firebase:')
-    ? photo.storagePath.replace('firebase:', '')
-    : photo.storagePath;
-  try {
-    await deleteObject(ref(storage, cleanPath));
-  } catch {
-    // Ignore non-fatal cleanup error if file was already removed
-  }
+/**
+ * Removing a photo in the admin unlinks it from Firestore immediately.
+ * (Client-side deletion on Cloudinary requires private API Secret, which is never exposed in frontend code.)
+ */
+export async function deleteUploadedPhoto(_photo: PropertyPhoto): Promise<void> {
+  return;
 }

@@ -7,7 +7,7 @@
 4. **No Self-Promoted Admin**: Visitors can NEVER create or modify `/admins/{uid}` documents to grant themselves administrative access.
 5. **No Seasonal Rentals**: `purpose` in `/properties` is strictly enumerated to `['venda', 'aluguel']`.
 6. **Temporal & Key Integrity**: Every create/update strictly validates `request.time` on `createdAt`/`updatedAt`, checks allowed/required keys via `hasAll` / `hasOnly` / `affectedKeys().hasOnly()`, and enforces `.size()` limits on all strings and arrays.
-7. **Firebase Storage Isolation (`storage.rules`)**: Only authenticated, email-verified administrators may upload, overwrite, or delete images under `/properties/` and `/brand/` (max 5 MB, JPEG/PNG/WebP only); public access is strictly read-only.
+7. **Admin-Only Image Storage Config (`site_settings/cloudinary`)**: Public visitors can read only `/site_settings/main`. The Cloudinary upload preset configuration (`/site_settings/cloudinary`) is strictly readable and writable by verified administrators (`isAdmin()`), while property images are hosted externally via Cloudinary HTTPS URLs.
 
 ## 2. "Dirty Dozen" Attack Payloads
 1. **Unauthenticated property creation** -> `PERMISSION_DENIED`

@@ -160,6 +160,18 @@
         "updatedAt"
       ]
     },
+    "CloudinarySettings": {
+      "title": "CloudinarySettings",
+      "description": "Configuração administrativa para envio de imagens ao Cloudinary (documento restrito a administradores).",
+      "type": "object",
+      "properties": {
+        "cloudName": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploadPreset": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folder": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cloudName", "uploadPreset", "updatedAt"]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Registro de administradores autorizados do Millioli Imóveis Admin.",
@@ -200,7 +212,7 @@
     },
     "/site_settings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSettings" },
-      "description": "Configurações institucionais do site; leitura pública e escrita restrita a administradores."
+      "description": "Configurações do site: documento 'main' com leitura pública e escrita admin; documento 'cloudinary' estritamente restrito a administradores."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },

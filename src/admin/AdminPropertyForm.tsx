@@ -62,6 +62,7 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [newFeature, setNewFeature] = useState('');
+  const [photoUrlInput, setPhotoUrlInput] = useState('');
 
   const [form, setForm] = useState<PropertyCreateInput>(() => {
     if (initialProperty) {
@@ -159,6 +160,7 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
           id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           url: uploaded.url,
           storagePath: uploaded.storagePath,
+          publicId: uploaded.publicId,
           alt: form.title.trim() || `Fotografia do imóvel ${form.code}`,
           isPrimary: nextPhotos.length === 0 && replaceIndex === undefined,
           order: replaceIndex ?? nextPhotos.length,
@@ -211,6 +213,28 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
       .filter((_, i) => i !== idx)
       .map((p, i) => ({ ...p, isPrimary: i === 0, order: i }));
     setForm((prev) => ({ ...prev, photos: next }));
+  };
+
+  const handleAddPhotoByUrl = () => {
+    setErrorMsg(null);
+    const trimmed = photoUrlInput.trim();
+    if (!trimmed) return;
+    if (!/^https:\/\/.+/i.test(trimmed)) {
+      setErrorMsg('Informe uma URL válida iniciada por https:// para adicionar a imagem.');
+      return;
+    }
+    const nextPhotos = [
+      ...form.photos,
+      {
+        id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        url: trimmed,
+        alt: form.title.trim() || `Fotografia do imóvel ${form.code}`,
+        isPrimary: form.photos.length === 0,
+        order: form.photos.length,
+      },
+    ].slice(0, 20);
+    setForm((prev) => ({ ...prev, photos: nextPhotos }));
+    setPhotoUrlInput('');
   };
 
   const handleAddFeature = () => {
@@ -872,8 +896,8 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
                     Fotografias do anúncio ({form.photos.length}/20)
                   </h3>
                   <p className="text-xs text-[#6E5451]">
-                    As imagens são otimizadas automaticamente antes do envio. A primeira foto será
-                    a capa do anúncio.
+                    As imagens são otimizadas automaticamente e enviadas ao Cloudinary. A primeira
+                    foto será a capa do anúncio.
                   </p>
                 </div>
 
@@ -892,6 +916,30 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
                     className="sr-only"
                   />
                 </label>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="url"
+                  value={photoUrlInput}
+                  onChange={(e) => setPhotoUrlInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddPhotoByUrl();
+                    }
+                  }}
+                  placeholder="Ou cole o link direto de uma imagem (https://res.cloudinary.com/...)"
+                  className="flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-[#F7F5F2] border border-[#E4DDD8] rounded-md"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddPhotoByUrl}
+                  className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#6A1424] bg-white border border-[#6A1424]/30 hover:bg-[#F7F5F2] rounded-md inline-flex items-center justify-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Adicionar por link</span>
+                </button>
               </div>
 
               {form.photos.length === 0 ? (

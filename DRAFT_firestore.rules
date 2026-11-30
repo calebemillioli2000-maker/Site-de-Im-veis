@@ -161,6 +161,17 @@ service cloud.firestore {
       data.updatedAt is timestamp;
     }
 
+    function isValidCloudinarySettings(data) {
+      return data.keys().hasAll(['cloudName', 'uploadPreset', 'updatedAt']) &&
+        data.keys().hasOnly(['cloudName', 'uploadPreset', 'folder', 'updatedAt']) &&
+        data.cloudName is string && data.cloudName.size() >= 2 && data.cloudName.size() <= 100 &&
+        data.cloudName.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uploadPreset is string && data.uploadPreset.size() >= 2 && data.uploadPreset.size() <= 120 &&
+        data.uploadPreset.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isOptionalString(data, 'folder', 120) &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidAdminUser(data) {
       return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'createdAt']) &&
         data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'createdAt']) &&
@@ -248,23 +259,35 @@ service cloud.firestore {
 
     // Site Settings collection
     match /site_settings/{settingId} {
-      allow get: if isValidId(settingId) && settingId == 'main';
+      allow get: if isValidId(settingId) && (
+        settingId == 'main' ||
+        (settingId == 'cloudinary' && isAdmin())
+      );
       allow list: if isBootstrapAdminEmail();
-      allow create: if isAdmin() &&
-        isValidId(settingId) &&
-        settingId == 'main' &&
-        isValidSiteSettings(incoming()) &&
-        incoming().updatedAt == request.time;
-      allow update: if isAdmin() &&
-        isValidId(settingId) &&
-        settingId == 'main' &&
-        isValidSiteSettings(incoming()) &&
-        incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'brandName', 'logoUrl', 'qrCodeUrl', 'phoneDisplay', 'whatsappNumber',
-          'email', 'addressLine1', 'addressLine2', 'aboutText', 'aboutSecondaryText',
-          'facebookUrl', 'instagramUrl', 'catalogInitialized', 'updatedAt'
-        ]);
+      allow create: if isAdmin() && isValidId(settingId) && (
+        (settingId == 'main' &&
+          isValidSiteSettings(incoming()) &&
+          incoming().updatedAt == request.time) ||
+        (settingId == 'cloudinary' &&
+          isValidCloudinarySettings(incoming()) &&
+          incoming().updatedAt == request.time)
+      );
+      allow update: if isAdmin() && isValidId(settingId) && (
+        (settingId == 'main' &&
+          isValidSiteSettings(incoming()) &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'brandName', 'logoUrl', 'qrCodeUrl', 'phoneDisplay', 'whatsappNumber',
+            'email', 'addressLine1', 'addressLine2', 'aboutText', 'aboutSecondaryText',
+            'facebookUrl', 'instagramUrl', 'catalogInitialized', 'updatedAt'
+          ])) ||
+        (settingId == 'cloudinary' &&
+          isValidCloudinarySettings(incoming()) &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'cloudName', 'uploadPreset', 'folder', 'updatedAt'
+          ]))
+      );
     }
 
     // Admins collection

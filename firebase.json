@@ -3,9 +3,6 @@
     "database": "ai-studio-millioliimveis-931f9e72-9685-405e-9bb7-0cafd5db50b6",
     "rules": "firestore.rules"
   },
-  "storage": {
-    "rules": "storage.rules"
-  },
   "functions": [
     {
       "source": "functions",

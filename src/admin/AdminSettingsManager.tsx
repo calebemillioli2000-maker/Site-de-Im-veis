@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { ImagePlus, RotateCcw, Save } from 'lucide-react';
-import { saveSiteSettingsAdmin } from '../services/firestoreService';
-import { compressImageFile, uploadOptimizedImage } from '../services/imageUploadService';
-import { SiteSettings } from '../types/property';
+import { Cloud, ImagePlus, RotateCcw, Save } from 'lucide-react';
+import {
+  getCloudinarySettingsAdmin,
+  saveCloudinarySettingsAdmin,
+  saveSiteSettingsAdmin,
+} from '../services/firestoreService';
+import {
+  clearCloudinaryConfigCache,
+  compressImageFile,
+  getEnvCloudinaryConfig,
+  uploadOptimizedImage,
+} from '../services/imageUploadService';
+import { CloudinarySettings, SiteSettings } from '../types/property';
 import { DEFAULT_SITE_SETTINGS } from '../utils/formatters';
 
 interface AdminSettingsManagerProps {
@@ -21,9 +30,36 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const envCloudinary = getEnvCloudinaryConfig();
+  const [cloudinaryForm, setCloudinaryForm] = useState<CloudinarySettings>({
+    cloudName: envCloudinary?.cloudName ?? '',
+    uploadPreset: envCloudinary?.uploadPreset ?? '',
+    folder: envCloudinary?.folder ?? 'millioli-imoveis',
+  });
+  const [savingCloudinary, setSavingCloudinary] = useState(false);
+  const [cloudinaryFeedback, setCloudinaryFeedback] = useState<string | null>(null);
+  const [cloudinaryError, setCloudinaryError] = useState<string | null>(null);
+
   useEffect(() => {
     setForm(settings);
   }, [settings]);
+
+  useEffect(() => {
+    let active = true;
+    void getCloudinarySettingsAdmin()
+      .then((saved) => {
+        if (!active || !saved) return;
+        setCloudinaryForm({
+          cloudName: saved.cloudName || envCloudinary?.cloudName || '',
+          uploadPreset: saved.uploadPreset || envCloudinary?.uploadPreset || '',
+          folder: saved.folder || envCloudinary?.folder || 'millioli-imoveis',
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleImageUpload = async (
     file: File | undefined,
@@ -65,6 +101,44 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
       setErrorMsg(err instanceof Error ? err.message : 'Erro ao salvar configurações.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveCloudinary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCloudinaryError(null);
+    setCloudinaryFeedback(null);
+
+    const cloudName = cloudinaryForm.cloudName.trim();
+    const uploadPreset = cloudinaryForm.uploadPreset.trim();
+    const folder = (cloudinaryForm.folder ?? 'millioli-imoveis').trim();
+
+    if (!/^[a-zA-Z0-9_-]{2,100}$/.test(cloudName)) {
+      setCloudinaryError(
+        'Informe um Cloud Name válido (apenas letras, números, hífen ou sublinhado).',
+      );
+      return;
+    }
+    if (!/^[a-zA-Z0-9_-]{2,120}$/.test(uploadPreset)) {
+      setCloudinaryError(
+        'Informe um Upload Preset válido (apenas letras, números, hífen ou sublinhado).',
+      );
+      return;
+    }
+
+    setSavingCloudinary(true);
+    try {
+      await saveCloudinarySettingsAdmin({ cloudName, uploadPreset, folder }, user);
+      clearCloudinaryConfigCache();
+      setCloudinaryFeedback(
+        'Integração com o Cloudinary salva! Já é possível enviar fotografias de imóveis e ativos da marca.',
+      );
+    } catch (err) {
+      setCloudinaryError(
+        err instanceof Error ? err.message : 'Erro ao salvar configurações do Cloudinary.',
+      );
+    } finally {
+      setSavingCloudinary(false);
     }
   };
 
@@ -309,6 +383,121 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
           >
             <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{saving ? 'Salvando...' : 'Salvar configurações do site'}</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Cloudinary Image Storage Configuration */}
+      <form
+        onSubmit={handleSaveCloudinary}
+        className="bg-white border border-[#E4DDD8] rounded-lg p-6 space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#F7F5F2] border border-[#E4DDD8] flex items-center justify-center text-[#6A1424] shrink-0">
+              <Cloud className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#3F1C20]">
+                Armazenamento de imagens (Cloudinary)
+              </h2>
+              <p className="text-xs text-[#6E5451] mt-0.5">
+                Mantém todo o banco de dados no Firebase gratuito (Starter) e armazena as fotos
+                dos imóveis na sua conta gratuita do Cloudinary.
+              </p>
+            </div>
+          </div>
+
+          <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#F7F5F2] border border-[#E4DDD8] text-[#3F1C20]">
+            {envCloudinary
+              ? 'Ativo via variáveis da Vercel'
+              : cloudinaryForm.cloudName && cloudinaryForm.uploadPreset
+                ? 'Configurado no painel'
+                : 'Aguardando configuração'}
+          </span>
+        </div>
+
+        {cloudinaryError && (
+          <div className="p-3.5 rounded-md bg-[#941529]/10 border border-[#941529]/30 text-sm text-[#520D1A]">
+            {cloudinaryError}
+          </div>
+        )}
+        {cloudinaryFeedback && (
+          <div className="p-3.5 rounded-md bg-[#F7F5F2] border border-[#6A1424]/30 text-sm text-[#3F1C20]">
+            {cloudinaryFeedback}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#3F1C20] mb-1.5">
+              Cloud Name *
+            </label>
+            <input
+              type="text"
+              value={cloudinaryForm.cloudName}
+              onChange={(e) =>
+                setCloudinaryForm((prev) => ({ ...prev, cloudName: e.target.value }))
+              }
+              placeholder="Ex.: dxyz123abc"
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#F7F5F2] border border-[#E4DDD8] rounded-md"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#3F1C20] mb-1.5">
+              Upload Preset (Unsigned) *
+            </label>
+            <input
+              type="text"
+              value={cloudinaryForm.uploadPreset}
+              onChange={(e) =>
+                setCloudinaryForm((prev) => ({ ...prev, uploadPreset: e.target.value }))
+              }
+              placeholder="Ex.: millioli_unsigned"
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#F7F5F2] border border-[#E4DDD8] rounded-md"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#3F1C20] mb-1.5">
+              Pasta padrão no Cloudinary
+            </label>
+            <input
+              type="text"
+              value={cloudinaryForm.folder ?? 'millioli-imoveis'}
+              onChange={(e) =>
+                setCloudinaryForm((prev) => ({ ...prev, folder: e.target.value }))
+              }
+              placeholder="millioli-imoveis"
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#F7F5F2] border border-[#E4DDD8] rounded-md"
+            />
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-md bg-[#F7F5F2] border border-[#E4DDD8] text-xs text-[#6E5451] space-y-1">
+          <p className="font-semibold text-[#3F1C20]">Como obter esses dois dados no Cloudinary:</p>
+          <p>
+            1. Crie sua conta gratuita em cloudinary.com e copie o <strong>Cloud Name</strong> no
+            painel inicial.
+          </p>
+          <p>
+            2. Em <strong>Settings &gt; Upload &gt; Upload presets</strong>, clique em{' '}
+            <strong>Add upload preset</strong>, mude <strong>Signing Mode</strong> para{' '}
+            <strong>Unsigned</strong> e salve para copiar o nome do preset.
+          </p>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={savingCloudinary}
+            className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#6A1424] hover:bg-[#520D1A] disabled:opacity-60 rounded-md"
+          >
+            <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {savingCloudinary ? 'Salvando Cloudinary...' : 'Salvar configuração do Cloudinary'}
+            </span>
           </button>
         </div>
       </form>

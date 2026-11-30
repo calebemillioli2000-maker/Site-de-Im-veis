@@ -19,6 +19,7 @@ import { INITIAL_LAUNCHED_PROPERTIES } from '../data/initialCatalog';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   AuditLogEntry,
+  CloudinarySettings,
   ContactMessage,
   ContactNotificationStatus,
   ContactStatus,
@@ -127,6 +128,7 @@ function sanitizePropertyPayload(
       id: String(p.id || `photo-${idx + 1}`),
       url: String(p.url),
       ...(p.storagePath ? { storagePath: String(p.storagePath) } : {}),
+      ...(p.publicId ? { publicId: String(p.publicId) } : {}),
       alt: String(p.alt || input.title || 'Fotografia do imóvel').slice(0, 200),
       isPrimary: idx === 0 ? true : Boolean(p.isPrimary),
       order: idx,
@@ -701,6 +703,51 @@ export async function saveSiteSettingsAdmin(
       'settings',
       'Atualizou configurações institucionais do site',
       'main',
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function getCloudinarySettingsAdmin(): Promise<CloudinarySettings | null> {
+  const path = 'site_settings/cloudinary';
+  try {
+    const snap = await getDoc(doc(db, 'site_settings', 'cloudinary'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      cloudName: String(data.cloudName ?? '').trim(),
+      uploadPreset: String(data.uploadPreset ?? '').trim(),
+      folder: typeof data.folder === 'string' && data.folder.trim() ? data.folder.trim() : 'millioli-imoveis',
+      updatedAt: toIsoString(data.updatedAt),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveCloudinarySettingsAdmin(
+  config: CloudinarySettings,
+  actor: User,
+): Promise<void> {
+  const path = 'site_settings/cloudinary';
+  const cloudName = config.cloudName.trim();
+  const uploadPreset = config.uploadPreset.trim();
+  const folder = (config.folder ?? 'millioli-imoveis').trim().replace(/^\/+|\/+$/g, '') || 'millioli-imoveis';
+
+  try {
+    await setDoc(doc(db, 'site_settings', 'cloudinary'), {
+      cloudName: cloudName.slice(0, 100),
+      uploadPreset: uploadPreset.slice(0, 120),
+      folder: folder.slice(0, 120),
+      updatedAt: serverTimestamp(),
+    });
+    await recordAuditLog(
+      actor,
+      'settings_cloudinary_update',
+      'settings',
+      `Atualizou integração de imagens no Cloudinary (${cloudName})`,
+      'cloudinary',
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
