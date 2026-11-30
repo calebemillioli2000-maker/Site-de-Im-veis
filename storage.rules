@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthorizedAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true && (
+          request.auth.token.email.lower() == 'calebe.millioli.2000@gmail.com' ||
+          request.auth.token.email.lower() == 'millioli.imoveis.consultoria@outlook.com'
+        );
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+    }
+
+    // Property photographs uploaded by verified administrators
+    match /properties/{fileName} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        fileName.size() <= 160 &&
+        isValidImageUpload();
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Institutional brand assets (logo / QR Code) uploaded by verified administrators
+    match /brand/{fileName} {
+      allow read: if true;
+      allow create, update: if isAuthorizedAdmin() &&
+        fileName.size() <= 160 &&
+        isValidImageUpload();
+      allow delete: if isAuthorizedAdmin();
+    }
+  }
+}

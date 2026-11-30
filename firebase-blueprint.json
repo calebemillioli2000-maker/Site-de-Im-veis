@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "Property": {
+      "title": "Property",
+      "description": "Imóvel cadastrado pela administração da Millioli Imóveis para venda ou locação tradicional.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "purpose": { "type": "string", "enum": ["venda", "aluguel"] },
+        "type": {
+          "type": "string",
+          "enum": ["Casa", "Apartamento", "Terreno", "Sala Comercial", "Loja", "Galpão", "Outros"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["disponivel", "reservado", "vendido", "alugado", "inativo"]
+        },
+        "publishedStatus": {
+          "type": "string",
+          "enum": ["publicado", "rascunho", "inativo"]
+        },
+        "featured": { "type": "boolean" },
+        "featuredOrder": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "state": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "neighborhood": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "street": { "type": "string", "maxLength": 160 },
+        "streetNumber": { "type": "string", "maxLength": 20 },
+        "complement": { "type": "string", "maxLength": 80 },
+        "zipCode": { "type": "string", "maxLength": 16 },
+        "showFullAddress": { "type": "boolean" },
+        "addressHint": { "type": "string", "maxLength": 200 },
+        "areaSqm": { "type": "number" },
+        "builtAreaSqm": { "type": "number" },
+        "bedrooms": { "type": "number" },
+        "suites": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "garageSpots": { "type": "number" },
+        "livingRooms": { "type": "number" },
+        "otherCharacteristics": { "type": "string", "maxLength": 500 },
+        "price": { "type": "number" },
+        "condoFee": { "type": "number" },
+        "iptuAnnual": { "type": "number" },
+        "otherFees": { "type": "number" },
+        "shortSummary": { "type": "string", "maxLength": 320 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "features": { "type": "array" },
+        "additionalInfo": { "type": "string", "maxLength": 1500 },
+        "photos": { "type": "array" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code",
+        "slug",
+        "title",
+        "purpose",
+        "type",
+        "status",
+        "publishedStatus",
+        "featured",
+        "featuredOrder",
+        "isDemo",
+        "state",
+        "city",
+        "neighborhood",
+        "showFullAddress",
+        "areaSqm",
+        "bedrooms",
+        "bathrooms",
+        "garageSpots",
+        "price",
+        "description",
+        "features",
+        "photos",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Contato enviado pelo formulário público do site para atendimento administrativo.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "propertyId": { "type": "string", "maxLength": 128 },
+        "propertyCode": { "type": "string", "maxLength": 32 },
+        "propertyTitle": { "type": "string", "maxLength": 140 },
+        "contactDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "contactTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "status": {
+          "type": "string",
+          "enum": ["novo", "em_atendimento", "aguardando_retorno", "concluido"]
+        },
+        "internalNotes": { "type": "string", "maxLength": 3000 },
+        "emailNotified": { "type": "boolean" },
+        "notificationStatus": {
+          "type": "string",
+          "enum": ["pending", "sent", "failed", "disabled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "phone",
+        "email",
+        "subject",
+        "message",
+        "contactDate",
+        "contactTime",
+        "status",
+        "internalNotes",
+        "emailNotified",
+        "notificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Configurações institucionais editáveis do site público da Millioli Imóveis.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "logoUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "qrCodeUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "phoneDisplay": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "addressLine1": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "addressLine2": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "aboutText": { "type": "string", "minLength": 20, "maxLength": 2000 },
+        "aboutSecondaryText": { "type": "string", "maxLength": 2000 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "catalogInitialized": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "logoUrl",
+        "qrCodeUrl",
+        "phoneDisplay",
+        "whatsappNumber",
+        "email",
+        "addressLine1",
+        "addressLine2",
+        "aboutText",
+        "catalogInitialized",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registro de administradores autorizados do Millioli Imóveis Admin.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "active", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Registro de alterações administrativas no catálogo, contatos e configurações.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "entityType": { "type": "string", "enum": ["property", "contact", "settings", "auth"] },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "entityType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Imóveis cadastrados; leitura pública restrita aos publicados e disponíveis, gestão completa por administradores."
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Mensagens enviadas pelo formulário público; criação pública validada e leitura/atualização restrita a administradores."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Configurações institucionais do site; leitura pública e escrita restrita a administradores."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Lista de usuários administrativos autorizados; acesso restrito a administradores."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Log de auditoria de ações administrativas; leitura e escrita restritas a administradores."
+    }
+  }
+}
