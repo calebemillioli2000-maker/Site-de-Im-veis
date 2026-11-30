@@ -733,7 +733,7 @@ export async function saveCloudinarySettingsAdmin(
   const path = 'site_settings/cloudinary';
   const cloudName = config.cloudName.trim();
   const uploadPreset = config.uploadPreset.trim();
-  const folder = (config.folder ?? 'millioli-imoveis').trim().replace(/^\/+|\/+$/g, '') || 'millioli-imoveis';
+  const folder = (config.folder ?? '').trim().replace(/^\/+|\/+$/g, '');
 
   try {
     await setDoc(doc(db, 'site_settings', 'cloudinary'), {

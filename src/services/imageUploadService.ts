@@ -4,7 +4,8 @@ import { getCloudinarySettingsAdmin } from './firestoreService';
 
 export interface CompressedImageResult {
   blob: Blob;
-  mimeType: 'image/webp' | 'image/jpeg';
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  extension: 'jpg' | 'png' | 'webp';
   previewUrl: string;
   originalBytes: number;
   compressedBytes: number;
@@ -23,7 +24,7 @@ export function getEnvCloudinaryConfig(): CloudinarySettings | null {
   const uploadPreset =
     (import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined)?.trim() ?? '';
   const folder =
-    (import.meta.env.VITE_CLOUDINARY_FOLDER as string | undefined)?.trim() || 'millioli-imoveis';
+    (import.meta.env.VITE_CLOUDINARY_FOLDER as string | undefined)?.trim() ?? '';
 
   if (cloudName && uploadPreset) {
     return { cloudName, uploadPreset, folder };
@@ -50,17 +51,30 @@ export async function resolveCloudinaryConfig(): Promise<CloudinarySettings> {
   );
 }
 
+function extensionForMime(mime: string): 'jpg' | 'png' | 'webp' {
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  return 'jpg';
+}
+
+function normalizeMime(mime: string): 'image/jpeg' | 'image/png' | 'image/webp' {
+  if (mime === 'image/png') return 'image/png';
+  if (mime === 'image/webp') return 'image/webp';
+  return 'image/jpeg';
+}
+
 /**
- * Compresses and resizes an image file on the client via Canvas before upload,
- * preventing oversized payloads and ensuring fast loading on the public site.
+ * Compresses and resizes an image file on the client via Canvas before upload.
+ * Outputs JPEG for photos (universal compatibility across browsers and Cloudinary presets)
+ * and preserves PNG for transparent brand assets (logo / QR Code).
  */
 export async function compressImageFile(
   file: File,
   maxWidth = 1600,
-  quality = 0.82,
+  quality = 0.84,
 ): Promise<CompressedImageResult> {
   if (!file.type.startsWith('image/')) {
-    throw new Error('Selecione apenas arquivos de imagem (JPG, PNG ou WebP).');
+    throw new Error('Selecione apenas arquivos de imagem (JPG, PNG, WebP ou similar).');
   }
 
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -73,7 +87,12 @@ export async function compressImageFile(
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Não foi possível processar a imagem.'));
+    image.onerror = () =>
+      reject(
+        new Error(
+          'Não foi possível processar este arquivo no navegador. Se for foto .HEIC de iPhone, converta para JPG ou PNG.',
+        ),
+      );
     image.src = dataUrl;
   });
 
@@ -88,27 +107,86 @@ export async function compressImageFile(
   if (!ctx) throw new Error('Contexto gráfico indisponível no navegador.');
   ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
-  const mimeType: 'image/webp' | 'image/jpeg' = 'image/webp';
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (b) => {
-        if (b) resolve(b);
-        else reject(new Error('Erro na compressão da imagem.'));
-      },
-      mimeType,
-      quality,
-    );
+  const desiredMime: 'image/jpeg' | 'image/png' =
+    file.type === 'image/png' || file.type === 'image/svg+xml' ? 'image/png' : 'image/jpeg';
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob((b) => resolve(b), desiredMime, quality);
   });
 
-  const previewUrl = URL.createObjectURL(blob);
+  const finalBlob = blob && blob.size > 0 ? blob : file;
+  const finalMime = normalizeMime(finalBlob.type || desiredMime);
+  const previewUrl = URL.createObjectURL(finalBlob);
+
   return {
-    blob,
-    mimeType,
+    blob: finalBlob,
+    mimeType: finalMime,
+    extension: extensionForMime(finalMime),
     previewUrl,
     originalBytes: file.size,
-    compressedBytes: blob.size,
+    compressedBytes: finalBlob.size,
     width: targetWidth,
     height: targetHeight,
+  };
+}
+
+function formatCloudinaryError(status: number, rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (lower.includes('whitelisted for unsigned uploads') || lower.includes('unsigned')) {
+    return 'O Upload Preset no Cloudinary está como "Signed". Abra no Cloudinary: Settings > Upload > Upload presets, edite o preset e mude Signing Mode para "Unsigned" e salve.';
+  }
+  if (lower.includes('upload preset not found') || lower.includes('preset')) {
+    return `Upload Preset não encontrado no Cloudinary (${rawMessage}). Confira o nome exato do preset em Configurações do site.`;
+  }
+  if (lower.includes('cloud_name') || lower.includes('unknown api key') || status === 404) {
+    return 'Cloud Name não encontrado no Cloudinary. Confira o Cloud Name na tela inicial do seu painel Cloudinary.';
+  }
+  if (lower.includes('format') || lower.includes('file type')) {
+    return `O preset do Cloudinary recusou o formato do arquivo (${rawMessage}). Deixe "Allowed formats" vazio no preset do Cloudinary.`;
+  }
+  return rawMessage
+    ? `Erro do Cloudinary: ${rawMessage}`
+    : 'Não foi possível enviar a fotografia para o Cloudinary.';
+}
+
+async function postToCloudinary(
+  blob: Blob,
+  fileName: string,
+  config: CloudinarySettings,
+  targetFolder?: string,
+): Promise<{ ok: boolean; status: number; secureUrl?: string; publicId?: string; errorMessage: string }> {
+  const formData = new FormData();
+  formData.append('file', blob, fileName);
+  formData.append('upload_preset', config.uploadPreset.trim());
+  if (targetFolder) {
+    formData.append('folder', targetFolder);
+  }
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName.trim())}/image/upload`;
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
+    });
+  } catch {
+    throw new Error(
+      'Falha de conexão ao enviar a imagem para o Cloudinary. Verifique sua internet ou bloqueadores de anúncio.',
+    );
+  }
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    secure_url?: string;
+    public_id?: string;
+    error?: { message?: string };
+  };
+
+  return {
+    ok: response.ok && Boolean(payload.secure_url),
+    status: response.status,
+    secureUrl: payload.secure_url,
+    publicId: payload.public_id,
+    errorMessage: payload.error?.message || '',
   };
 }
 
@@ -119,6 +197,7 @@ export async function compressImageFile(
 export async function uploadOptimizedImage(
   compressed: CompressedImageResult,
   folder: 'properties' | 'brand' = 'properties',
+  overrideConfig?: CloudinarySettings,
 ): Promise<{ url: string; storagePath: string; publicId: string }> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) {
@@ -129,66 +208,64 @@ export async function uploadOptimizedImage(
     throw new Error('A imagem excede o limite de 5 MB mesmo após otimização.');
   }
 
-  const config = await resolveCloudinaryConfig();
-  const baseFolder = (config.folder || 'millioli-imoveis').replace(/^\/+|\/+$/g, '');
-  const targetFolder = baseFolder ? `${baseFolder}/${folder}` : folder;
-  const fileName = `millioli_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
+  const config = overrideConfig ?? (await resolveCloudinaryConfig());
+  const baseFolder = (config.folder ?? '').trim().replace(/^\/+|\/+$/g, '');
+  const targetFolder = baseFolder ? `${baseFolder}/${folder}` : undefined;
+  const fileName = `millioli_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${compressed.extension}`;
 
-  const formData = new FormData();
-  formData.append('file', compressed.blob, fileName);
-  formData.append('upload_preset', config.uploadPreset);
-  formData.append('folder', targetFolder);
+  let result = await postToCloudinary(compressed.blob, fileName, config, targetFolder);
 
-  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`;
-
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      body: formData,
-    });
-  } catch {
-    throw new Error(
-      'Falha de conexão ao enviar a imagem para o Cloudinary. Verifique sua internet e tente novamente.',
-    );
+  // If the preset uses fixed-folder or restricts dynamic folder overrides, retry without folder parameter
+  if (!result.ok && targetFolder && result.errorMessage.toLowerCase().includes('folder')) {
+    result = await postToCloudinary(compressed.blob, fileName, config, undefined);
   }
 
-  const payload = (await response.json().catch(() => ({}))) as {
-    secure_url?: string;
-    public_id?: string;
-    error?: { message?: string };
-  };
-
-  if (!response.ok || !payload.secure_url) {
-    const cloudErr = payload.error?.message || '';
-    if (cloudErr.toLowerCase().includes('preset')) {
-      throw new Error(
-        `Upload Preset inválido no Cloudinary (${cloudErr}). Verifique se o preset está definido como Unsigned em Configurações.`,
-      );
-    }
-    if (cloudErr.toLowerCase().includes('cloud_name') || response.status === 404) {
-      throw new Error(
-        'Cloud Name do Cloudinary não encontrado. Confira o nome configurado em Configurações do site.',
-      );
-    }
-    throw new Error(
-      cloudErr
-        ? `Erro no Cloudinary: ${cloudErr}`
-        : 'Não foi possível enviar a fotografia para o Cloudinary.',
-    );
+  if (!result.ok || !result.secureUrl) {
+    throw new Error(formatCloudinaryError(result.status, result.errorMessage));
   }
 
-  const publicId = payload.public_id ?? '';
+  const publicId = result.publicId ?? '';
   return {
-    url: payload.secure_url,
+    url: result.secureUrl,
     publicId,
-    storagePath: publicId ? `cloudinary:${publicId}` : payload.secure_url,
+    storagePath: publicId ? `cloudinary:${publicId}` : result.secureUrl,
   };
 }
 
 /**
+ * Tests the Cloudinary Cloud Name + Unsigned Upload Preset by sending a tiny 1x1 PNG pixel.
+ */
+export async function testCloudinaryConnection(config: CloudinarySettings): Promise<string> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Sessão administrativa inválida. Faça login novamente.');
+  }
+
+  const tinyPngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const byteChars = atob(tinyPngBase64);
+  const byteNumbers = new Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i += 1) {
+    byteNumbers[i] = byteChars.charCodeAt(i);
+  }
+  const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'image/png' });
+
+  const baseFolder = (config.folder ?? '').trim().replace(/^\/+|\/+$/g, '');
+  let result = await postToCloudinary(blob, 'teste_conexao.png', config, baseFolder || undefined);
+
+  if (!result.ok && baseFolder && result.errorMessage.toLowerCase().includes('folder')) {
+    result = await postToCloudinary(blob, 'teste_conexao.png', config, undefined);
+  }
+
+  if (!result.ok || !result.secureUrl) {
+    throw new Error(formatCloudinaryError(result.status, result.errorMessage));
+  }
+
+  return result.secureUrl;
+}
+
+/**
  * Removing a photo in the admin unlinks it from Firestore immediately.
- * (Client-side deletion on Cloudinary requires private API Secret, which is never exposed in frontend code.)
  */
 export async function deleteUploadedPhoto(_photo: PropertyPhoto): Promise<void> {
   return;

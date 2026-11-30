@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Cloud, ImagePlus, RotateCcw, Save } from 'lucide-react';
+import { CheckCircle2, Cloud, ImagePlus, RotateCcw, Save } from 'lucide-react';
 import {
   getCloudinarySettingsAdmin,
   saveCloudinarySettingsAdmin,
@@ -10,6 +10,7 @@ import {
   clearCloudinaryConfigCache,
   compressImageFile,
   getEnvCloudinaryConfig,
+  testCloudinaryConnection,
   uploadOptimizedImage,
 } from '../services/imageUploadService';
 import { CloudinarySettings, SiteSettings } from '../types/property';
@@ -37,6 +38,7 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
     folder: envCloudinary?.folder ?? 'millioli-imoveis',
   });
   const [savingCloudinary, setSavingCloudinary] = useState(false);
+  const [testingCloudinary, setTestingCloudinary] = useState(false);
   const [cloudinaryFeedback, setCloudinaryFeedback] = useState<string | null>(null);
   const [cloudinaryError, setCloudinaryError] = useState<string | null>(null);
 
@@ -104,34 +106,44 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
     }
   };
 
+  const validateCloudinaryFields = (): {
+    cloudName: string;
+    uploadPreset: string;
+    folder: string;
+  } | null => {
+    const cloudName = cloudinaryForm.cloudName.trim();
+    const uploadPreset = cloudinaryForm.uploadPreset.trim();
+    const folder = (cloudinaryForm.folder ?? '').trim();
+
+    if (!/^[a-zA-Z0-9_.-]{2,100}$/.test(cloudName)) {
+      setCloudinaryError(
+        'Informe um Cloud Name válido (apenas letras, números, ponto, hífen ou sublinhado).',
+      );
+      return null;
+    }
+    if (!/^[a-zA-Z0-9_. -]{2,120}$/.test(uploadPreset)) {
+      setCloudinaryError(
+        'Informe um Upload Preset válido (letras, números, espaços, ponto, hífen ou sublinhado).',
+      );
+      return null;
+    }
+    return { cloudName, uploadPreset, folder };
+  };
+
   const handleSaveCloudinary = async (e: React.FormEvent) => {
     e.preventDefault();
     setCloudinaryError(null);
     setCloudinaryFeedback(null);
 
-    const cloudName = cloudinaryForm.cloudName.trim();
-    const uploadPreset = cloudinaryForm.uploadPreset.trim();
-    const folder = (cloudinaryForm.folder ?? 'millioli-imoveis').trim();
-
-    if (!/^[a-zA-Z0-9_-]{2,100}$/.test(cloudName)) {
-      setCloudinaryError(
-        'Informe um Cloud Name válido (apenas letras, números, hífen ou sublinhado).',
-      );
-      return;
-    }
-    if (!/^[a-zA-Z0-9_-]{2,120}$/.test(uploadPreset)) {
-      setCloudinaryError(
-        'Informe um Upload Preset válido (apenas letras, números, hífen ou sublinhado).',
-      );
-      return;
-    }
+    const validated = validateCloudinaryFields();
+    if (!validated) return;
 
     setSavingCloudinary(true);
     try {
-      await saveCloudinarySettingsAdmin({ cloudName, uploadPreset, folder }, user);
+      await saveCloudinarySettingsAdmin(validated, user);
       clearCloudinaryConfigCache();
       setCloudinaryFeedback(
-        'Integração com o Cloudinary salva! Já é possível enviar fotografias de imóveis e ativos da marca.',
+        'Integração com o Cloudinary salva! Clique em "Testar envio" para confirmar que o preset está aceitando imagens.',
       );
     } catch (err) {
       setCloudinaryError(
@@ -139,6 +151,30 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
       );
     } finally {
       setSavingCloudinary(false);
+    }
+  };
+
+  const handleTestCloudinary = async () => {
+    setCloudinaryError(null);
+    setCloudinaryFeedback(null);
+
+    const validated = validateCloudinaryFields();
+    if (!validated) return;
+
+    setTestingCloudinary(true);
+    try {
+      await testCloudinaryConnection(validated);
+      await saveCloudinarySettingsAdmin(validated, user);
+      clearCloudinaryConfigCache();
+      setCloudinaryFeedback(
+        'Conexão testada com sucesso e salva! O envio de fotografias no painel administrativo está funcionando.',
+      );
+    } catch (err) {
+      setCloudinaryError(
+        err instanceof Error ? err.message : 'Falha ao testar conexão com o Cloudinary.',
+      );
+    } finally {
+      setTestingCloudinary(false);
     }
   };
 
@@ -476,27 +512,42 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
         </div>
 
         <div className="p-3.5 rounded-md bg-[#F7F5F2] border border-[#E4DDD8] text-xs text-[#6E5451] space-y-1">
-          <p className="font-semibold text-[#3F1C20]">Como obter esses dois dados no Cloudinary:</p>
+          <p className="font-semibold text-[#3F1C20]">Como configurar o Preset sem erro no Cloudinary:</p>
           <p>
-            1. Crie sua conta gratuita em cloudinary.com e copie o <strong>Cloud Name</strong> no
-            painel inicial.
+            1. Em cloudinary.com, copie o <strong>Cloud Name</strong> na página inicial (ex.:{' '}
+            <code>dxyz123abc</code>).
           </p>
           <p>
-            2. Em <strong>Settings &gt; Upload &gt; Upload presets</strong>, clique em{' '}
-            <strong>Add upload preset</strong>, mude <strong>Signing Mode</strong> para{' '}
-            <strong>Unsigned</strong> e salve para copiar o nome do preset.
+            2. Vá em <strong>Settings &gt; Upload &gt; Upload presets &gt; Add upload preset</strong>,
+            mude <strong>Signing Mode</strong> para <strong>Unsigned</strong>, deixe{' '}
+            <strong>Allowed formats</strong> vazio (ou com <code>jpg, png</code>) e clique em{' '}
+            <strong>Save</strong>.
+          </p>
+          <p>
+            3. Copie o nome exato do preset criado (campo <em>Upload preset name</em>) e clique em{' '}
+            <strong>Testar envio e salvar</strong> abaixo.
           </p>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => void handleTestCloudinary()}
+            disabled={testingCloudinary || savingCloudinary}
+            className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#6A1424] bg-white border border-[#6A1424]/40 hover:bg-[#F7F5F2] disabled:opacity-60 rounded-md"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{testingCloudinary ? 'Testando conexão...' : 'Testar envio e salvar'}</span>
+          </button>
+
           <button
             type="submit"
-            disabled={savingCloudinary}
+            disabled={savingCloudinary || testingCloudinary}
             className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#6A1424] hover:bg-[#520D1A] disabled:opacity-60 rounded-md"
           >
             <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
-              {savingCloudinary ? 'Salvando Cloudinary...' : 'Salvar configuração do Cloudinary'}
+              {savingCloudinary ? 'Salvando Cloudinary...' : 'Salvar configuração'}
             </span>
           </button>
         </div>

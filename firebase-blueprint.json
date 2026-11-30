@@ -165,8 +165,8 @@
       "description": "Configuração administrativa para envio de imagens ao Cloudinary (documento restrito a administradores).",
       "type": "object",
       "properties": {
-        "cloudName": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "uploadPreset": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cloudName": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-.]+$" },
+        "uploadPreset": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-. ]+$" },
         "folder": { "type": "string", "maxLength": 120 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

@@ -165,9 +165,9 @@ service cloud.firestore {
       return data.keys().hasAll(['cloudName', 'uploadPreset', 'updatedAt']) &&
         data.keys().hasOnly(['cloudName', 'uploadPreset', 'folder', 'updatedAt']) &&
         data.cloudName is string && data.cloudName.size() >= 2 && data.cloudName.size() <= 100 &&
-        data.cloudName.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.cloudName.matches('^[a-zA-Z0-9_\\-.]+$') &&
         data.uploadPreset is string && data.uploadPreset.size() >= 2 && data.uploadPreset.size() <= 120 &&
-        data.uploadPreset.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uploadPreset.matches('^[a-zA-Z0-9_\\-. ]+$') &&
         isOptionalString(data, 'folder', 120) &&
         data.updatedAt is timestamp;
     }

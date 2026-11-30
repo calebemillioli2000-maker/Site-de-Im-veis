@@ -942,6 +942,15 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
                 </button>
               </div>
 
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-md bg-[#941529]/10 border border-[#941529]/30 text-sm text-[#520D1A]"
+                >
+                  {errorMsg}
+                </div>
+              )}
+
               {form.photos.length === 0 ? (
                 <div className="p-8 border border-dashed border-[#E4DDD8] rounded-lg text-center text-sm text-[#6E5451] bg-[#F7F5F2]">
                   Nenhuma fotografia adicionada ainda. Utilize o botão acima para enviar imagens.
