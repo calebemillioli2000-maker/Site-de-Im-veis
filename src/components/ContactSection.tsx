@@ -139,7 +139,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             Entre em contato com a {settings.brandName}
           </h2>
           <p className="text-sm sm:text-base text-[#6E5451]">
-            Tire dúvidas sobre compra, venda ou locação tradicional diretamente pelos nossos
+            Tire dúvidas sobre compra, venda ou locação residencial diretamente pelos nossos
             canais oficiais ou envie uma mensagem pelo formulário.
           </p>
         </div>

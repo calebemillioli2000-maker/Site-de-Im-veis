@@ -57,7 +57,7 @@ export const PropertyListingPage: React.FC<PropertyListingPageProps> = ({
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="max-w-2xl space-y-2.5">
             <p className="text-xs font-semibold tracking-wider text-[#6A1424] uppercase">
-              {isSale ? 'Compra e venda' : 'Locação tradicional'}
+              {isSale ? 'Compra e venda' : 'Locação residencial'}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#3F1C20] text-balance">
               {isSale ? 'Comprar imóveis' : 'Alugar imóveis'}
@@ -65,7 +65,7 @@ export const PropertyListingPage: React.FC<PropertyListingPageProps> = ({
             <p className="text-sm sm:text-base text-[#6E5451] leading-relaxed">
               {isSale
                 ? 'Explore opções residenciais e comerciais disponíveis para aquisição. Utilize os filtros abaixo para refinar sua busca.'
-                : 'Imóveis residenciais e comerciais para locação tradicional de longo prazo. Não trabalhamos com aluguel por temporada.'}
+                : 'Imóveis para locação residencial e comercial de longo prazo. Não trabalhamos com aluguel por temporada.'}
             </p>
           </div>
 

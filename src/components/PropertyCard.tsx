@@ -33,7 +33,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onSelect }
             isSale ? 'bg-[#6A1424]' : 'bg-[#3F1C20]'
           }`}
         >
-          {isSale ? 'Venda' : 'Aluguel tradicional'}
+          {isSale ? 'Venda' : 'Locação residencial'}
         </div>
       </button>
 

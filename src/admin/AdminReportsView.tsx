@@ -104,7 +104,7 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
       [
         p.code,
         p.title,
-        p.purpose === 'venda' ? 'Venda' : 'Aluguel tradicional',
+        p.purpose === 'venda' ? 'Venda' : 'Locação residencial',
         p.type,
         p.status,
         p.publishedStatus,

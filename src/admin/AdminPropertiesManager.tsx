@@ -244,7 +244,7 @@ export const AdminPropertiesManager: React.FC<AdminPropertiesManagerProps> = ({
           >
             <option value="all">Todas finalidades</option>
             <option value="venda">Venda</option>
-            <option value="aluguel">Aluguel tradicional</option>
+            <option value="aluguel">Locação residencial</option>
           </select>
 
           <select

@@ -27,7 +27,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   aboutText:
     'A Millioli Imóveis atua no mercado imobiliário oferecendo oportunidades para quem deseja comprar ou alugar um imóvel. Nosso compromisso é proporcionar um atendimento transparente, profissional e próximo de cada cliente, auxiliando na busca pelo imóvel ideal.',
   aboutSecondaryText:
-    'Trabalhamos exclusivamente com venda de imóveis e locação tradicional residencial ou comercial, priorizando segurança jurídica, clareza nas informações e respeito ao momento de decisão de cada família ou empresa.',
+    'Trabalhamos exclusivamente com venda de imóveis e locação residencial ou comercial, priorizando segurança jurídica, clareza nas informações e respeito ao momento de decisão de cada família ou empresa.',
   facebookUrl: 'https://www.facebook.com',
   instagramUrl: '',
   catalogInitialized: false,

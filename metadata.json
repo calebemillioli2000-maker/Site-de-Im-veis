@@ -1,6 +1,6 @@
 {
   "name": "Millioli Imóveis",
-  "description": "Millioli Imóveis — Imobiliária especializada em compra, venda e locação tradicional de imóveis em Guarapari - ES e região.",
+  "description": "Millioli Imóveis — Imobiliária especializada em compra, venda e locação residencial de imóveis em Guarapari - ES e região.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

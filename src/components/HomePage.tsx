@@ -68,7 +68,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
               <div className="space-y-4">
                 <p className="text-xs font-semibold tracking-wider text-[#6A1424] uppercase">
-                  Compra, venda e locação tradicional
+                  Compra, venda e locação residencial
                 </p>
                 <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#3F1C20] leading-[1.12] tracking-tight text-balance">
                   Encontre o imóvel ideal para você.
@@ -135,7 +135,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </h2>
               <p className="text-sm text-[#6E5451]">
                 Oportunidades selecionadas, separadas claramente entre venda e locação
-                tradicional.
+                residencial.
               </p>
             </div>
           </div>
@@ -178,15 +178,15 @@ export const HomePage: React.FC<HomePageProps> = ({
             )}
           </div>
 
-          {/* ALUGUEL TRADICIONAL */}
+          {/* LOCAÇÃO RESIDENCIAL */}
           <div className="space-y-6 pt-6 border-t border-[#E4DDD8]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-xl sm:text-2xl font-bold text-[#3F1C20]">
-                  Imóveis para alugar (Locação tradicional)
+                  Imóveis para alugar (Locação residencial)
                 </h3>
                 <p className="text-xs sm:text-sm text-[#6E5451]">
-                  Contratos tradicionais residenciais e comerciais · Não trabalhamos com
+                  Contratos de locação residencial e comercial · Não trabalhamos com
                   temporada
                 </p>
               </div>
@@ -212,7 +212,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             ) : (
               <p className="text-sm text-[#6E5451] bg-white border border-[#E4DDD8] rounded-lg p-6">
-                Nenhum imóvel para locação tradicional publicado no momento.
+                Nenhum imóvel para locação residencial publicado no momento.
               </p>
             )}
           </div>

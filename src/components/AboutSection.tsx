@@ -23,7 +23,7 @@ const PILLARS = [
   },
   {
     icon: Handshake,
-    title: 'Locação tradicional',
+    title: 'Locação residencial',
     description:
       'Contratos residenciais e comerciais de longo prazo com acompanhamento próximo entre proprietários e locatários.',
   },

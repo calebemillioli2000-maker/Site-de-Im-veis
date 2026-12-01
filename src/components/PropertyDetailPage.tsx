@@ -78,7 +78,7 @@ export const PropertyDetailPage: React.FC<PropertyDetailPageProps> = ({
           </button>
 
           <div className="flex items-center gap-2 text-xs text-[#6E5451]">
-            <span>{isSale ? 'Compra e Venda' : 'Locação Tradicional'}</span>
+            <span>{isSale ? 'Compra e Venda' : 'Locação Residencial'}</span>
             <span aria-hidden="true">·</span>
             <span>{property.type}</span>
             <span aria-hidden="true">·</span>
@@ -197,7 +197,7 @@ export const PropertyDetailPage: React.FC<PropertyDetailPageProps> = ({
             <div className="bg-white border border-[#E4DDD8] rounded-lg p-6 sm:p-7 space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#6A1424] uppercase">
-                  <span>{isSale ? 'Disponível para venda' : 'Locação tradicional'}</span>
+                  <span>{isSale ? 'Disponível para venda' : 'Locação residencial'}</span>
                   <span aria-hidden="true">·</span>
                   <span>{property.type}</span>
                 </div>

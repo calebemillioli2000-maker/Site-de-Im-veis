@@ -42,7 +42,7 @@ export const Footer: React.FC<FooterProps> = ({ settings, onNavigate }) => {
             </a>
 
             <p className="text-sm leading-relaxed text-[#F7F5F2]/80 max-w-md">
-              A {settings.brandName} atua com compra, venda e locação tradicional de imóveis
+              A {settings.brandName} atua com compra, venda e locação residencial de imóveis
               residenciais e comerciais, oferecendo atendimento transparente e próximo para
               ajudar você a encontrar o endereço ideal.
             </p>
@@ -205,7 +205,7 @@ export const Footer: React.FC<FooterProps> = ({ settings, onNavigate }) => {
             © {new Date().getFullYear()} {settings.brandName}. Todos os direitos reservados.
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <span>Compra, venda e locação tradicional de imóveis · Sem temporada.</span>
+            <span>Compra, venda e locação residencial de imóveis · Sem temporada.</span>
             <a
               href="/admin"
               onClick={(e) => {

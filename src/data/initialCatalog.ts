@@ -245,11 +245,11 @@ export const INITIAL_LAUNCHED_PROPERTIES: InitialCatalogItem[] = [
     garageSpots: 2,
     livingRooms: 1,
     shortSummary:
-      'Casa residencial ampla para locação tradicional anual com 3 quartos (1 suíte) e quintal.',
+      'Casa residencial ampla para locação residencial anual com 3 quartos (1 suíte) e quintal.',
     description:
-      'Casa disponível exclusivamente para locação tradicional residencial (contrato de longo prazo). Possui três quartos sendo uma suíte, sala de estar bem iluminada, cozinha com armários planejados, banheiro social, área de serviço coberta, quintal privativo e duas vagas de garagem.',
+      'Casa disponível exclusivamente para locação residencial (contrato de longo prazo). Possui três quartos sendo uma suíte, sala de estar bem iluminada, cozinha com armários planejados, banheiro social, área de serviço coberta, quintal privativo e duas vagas de garagem.',
     features: [
-      'Locação tradicional residencial',
+      'Locação residencial',
       '3 quartos (1 suíte)',
       '2 vagas de garagem',
       'Quintal privativo',
@@ -259,7 +259,7 @@ export const INITIAL_LAUNCHED_PROPERTIES: InitialCatalogItem[] = [
       {
         id: 'mi-l01-1',
         url: '/src/assets/images/prop_casa_itapebussu_1796066780665.jpg',
-        alt: 'Casa residencial para locação tradicional em Jardim Guarapari',
+        alt: 'Casa residencial para locação residencial em Jardim Guarapari',
         isPrimary: true,
         order: 0,
         kind: 'photo',

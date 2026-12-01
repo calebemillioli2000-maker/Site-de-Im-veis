@@ -154,11 +154,11 @@ export const PropertySearchBar: React.FC<PropertySearchBarProps> = ({
                   : 'text-[#3F1C20] hover:text-[#6A1424]'
               }`}
             >
-              Alugar (Tradicional)
+              Alugar (Residencial)
             </button>
           </div>
           <span className="text-xs text-[#6E5451]">
-            Venda e locação tradicional residencial ou comercial
+            Venda e locação residencial ou comercial
           </span>
         </div>
       )}

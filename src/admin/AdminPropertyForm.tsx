@@ -380,7 +380,7 @@ export const AdminPropertyForm: React.FC<AdminPropertyFormProps> = ({
                   className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#F7F5F2] border border-[#E4DDD8] rounded-md"
                 >
                   <option value="venda">Venda</option>
-                  <option value="aluguel">Aluguel (Locação tradicional)</option>
+                  <option value="aluguel">Aluguel (Locação residencial)</option>
                 </select>
               </div>
 

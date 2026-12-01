@@ -139,7 +139,7 @@ function AppShell() {
     if (routeState.route === 'admin') {
       document.title = 'Millioli Imóveis Admin';
     } else {
-      document.title = `${settings.brandName} | Compra, Venda e Locação Tradicional de Imóveis`;
+      document.title = `${settings.brandName} | Compra, Venda e Locação Residencial de Imóveis`;
     }
   }, [routeState.route, settings.brandName]);
 
