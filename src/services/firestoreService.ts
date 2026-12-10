@@ -282,10 +282,15 @@ export function subscribeSiteSettings(
         return;
       }
       const d = snapshot.data() as Record<string, unknown>;
+      const rawQrCodeUrl = String(d.qrCodeUrl ?? DEFAULT_SITE_SETTINGS.qrCodeUrl);
+      const resolvedQrCodeUrl =
+        rawQrCodeUrl === '/assets/millioli-qrcode.png'
+          ? DEFAULT_SITE_SETTINGS.qrCodeUrl
+          : rawQrCodeUrl;
       onData({
         brandName: String(d.brandName ?? DEFAULT_SITE_SETTINGS.brandName),
         logoUrl: String(d.logoUrl ?? DEFAULT_SITE_SETTINGS.logoUrl),
-        qrCodeUrl: String(d.qrCodeUrl ?? DEFAULT_SITE_SETTINGS.qrCodeUrl),
+        qrCodeUrl: resolvedQrCodeUrl,
         phoneDisplay: String(d.phoneDisplay ?? DEFAULT_SITE_SETTINGS.phoneDisplay),
         whatsappNumber: String(d.whatsappNumber ?? DEFAULT_SITE_SETTINGS.whatsappNumber),
         email: String(d.email ?? DEFAULT_SITE_SETTINGS.email),
@@ -444,8 +449,9 @@ export async function ensureLaunchedCatalogAdmin(
 
   const demoProperties = currentProperties.filter((p) => p.isDemo);
   const shouldSeedInitial = currentProperties.length === 0 && !currentSettings.catalogInitialized;
+  const needsQrMigration = currentSettings.qrCodeUrl === '/assets/millioli-qrcode.png';
 
-  if (!shouldSeedInitial && demoProperties.length === 0) {
+  if (!shouldSeedInitial && demoProperties.length === 0 && !needsQrMigration) {
     return;
   }
 
@@ -478,6 +484,7 @@ export async function ensureLaunchedCatalogAdmin(
           });
         } else {
           batch.update(doc(db, 'site_settings', 'main'), {
+            qrCodeUrl: DEFAULT_SITE_SETTINGS.qrCodeUrl,
             catalogInitialized: true,
             updatedAt: serverTimestamp(),
           });
@@ -505,6 +512,14 @@ export async function ensureLaunchedCatalogAdmin(
           'property',
           `Converteu ${demoProperties.length} imóvel(is) demonstrativo(s) em imóveis lançados editáveis`,
         ).catch(() => undefined);
+      } else if (
+        settingsSnap?.exists() &&
+        settingsSnap.data()?.qrCodeUrl === '/assets/millioli-qrcode.png'
+      ) {
+        await updateDoc(doc(db, 'site_settings', 'main'), {
+          qrCodeUrl: DEFAULT_SITE_SETTINGS.qrCodeUrl,
+          updatedAt: serverTimestamp(),
+        });
       }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'properties');

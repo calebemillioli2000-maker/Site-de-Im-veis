@@ -18,7 +18,7 @@ export const MILLIOLI_CONTACT = {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   brandName: 'Millioli Imóveis',
   logoUrl: '/assets/millioli-emblem.png',
-  qrCodeUrl: '/assets/millioli-qrcode.png',
+  qrCodeUrl: '/assets/aistudio/qr-code_17251a96.png',
   phoneDisplay: '(27) 99968-1043',
   whatsappNumber: '5527999681043',
   email: 'millioli.imoveis.consultoria@outlook.com',
